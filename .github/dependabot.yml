@@ -11,10 +11,16 @@ updates:
     commit-message:
       prefix: "ci"
 
-  # Gemfile / Gemfile.lock (jekyll); security updates arrive regardless of schedule
+  # Include indirect gems. Keep major upgrades separate from routine updates.
   - package-ecosystem: "bundler"
     directory: "/"
     schedule:
       interval: "monthly"
+    allow:
+      - dependency-type: "all"
+    groups:
+      gems:
+        applies-to: "version-updates"
+        update-types: ["minor", "patch"]
     commit-message:
       prefix: "build"
