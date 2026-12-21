@@ -91,7 +91,14 @@ module Redirects
   def check_site(site, links)
     raise ArgumentError, "template published" if File.exist?("#{site}/template")
 
-    links.each { |slug, url| check_page("#{site}/#{slug}/index.html", url) }
+    links.each do |slug, url|
+      original = "#{site}/#{slug}/index.html"
+      check_page(original, url)
+      next if slug == slug.downcase
+
+      lowercase = "#{site}/#{slug.downcase}/index.html"
+      raise ArgumentError, "#{lowercase}: incorrect alias" unless File.binread(lowercase) == File.binread(original)
+    end
     check_page("#{site}/index.html", target(File.read("index.md")))
     error_page = File.read("#{site}/404.html")
     if error_page.match?(/<script|http-equiv=["']refresh/i) || !error_page.include?('href="https://hyd.ai/"')

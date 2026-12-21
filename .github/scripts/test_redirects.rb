@@ -53,6 +53,10 @@ class RedirectsTest < Minitest::Test
     assert_raises(ArgumentError) { Redirects.paths(%w[COSCUP2024.md coscup2024.md]) }
   end
 
+  def test_legacy_paths_still_exist_with_original_case
+    assert_equal Redirects::LEGACY.sort, Redirects.entries.keys.grep(/[A-Z]/).sort
+  end
+
   def test_mismatched_output_and_published_template
     Dir.mktmpdir do |site|
       file = "#{site}/index.html"

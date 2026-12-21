@@ -7,6 +7,8 @@ URL 縮網址服務，以方便管理自己的演講投影片與其他需要分�
 2. 在檔案開頭的兩行 `---` 之間填寫 YAML 欄位。`title` 與 `description` 是分享時的預覽標題與描述，`redirect_to` 必須是完整的 HTTP 或 HTTPS 網址。hyd.ai 路徑要以 `/` 結尾。
 3. push 到 `main`，GitHub Actions 會先驗證所有 entry 再部署。
 
+既有的大小寫混合短網址會保留原路徑，同時產生全小寫別名。例如 `/COSCUP2024/` 和 `/coscup2024/` 會直接前往同一份投影片。請勿另外建立同名的小寫檔案。
+
 交給 AI agent 做的話，直接說「幫我加一個短網址 ... 指到 ...」即可，Claude Code 與 Codex 都會使用 `.agents/skills/add-redirect/` 的 skill 走同樣的流程。
 
 ## 本機檢查
