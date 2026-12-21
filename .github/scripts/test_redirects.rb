@@ -56,8 +56,17 @@ class RedirectsTest < Minitest::Test
   def test_mismatched_output_and_published_template
     Dir.mktmpdir do |site|
       file = "#{site}/index.html"
-      File.write(file, %(<a href="#{CGI.escapeHTML(URL)}"></a><script>window.location.href = null;</script>))
-      assert_raises(ArgumentError) { Redirects.check_page(file, URL) }
+      html = <<~HTML
+        <noscript><meta http-equiv="refresh" content="0; url=#{CGI.escapeHTML(URL)}"></noscript>
+        <a id="target" href="#{CGI.escapeHTML(URL)}"></a>
+        <script>window.location.replace(document.getElementById("target").href);</script>
+      HTML
+      File.write(file, html)
+      Redirects.check_page(file, URL)
+      ["0; url=", 'id="target"', "window.location.replace"].each do |part|
+        File.write(file, html.sub(part, ""))
+        assert_raises(ArgumentError) { Redirects.check_page(file, URL) }
+      end
       Dir.mkdir("#{site}/template")
       assert_raises(ArgumentError) { Redirects.check_site(site, {}) }
     end

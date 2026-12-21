@@ -13,14 +13,15 @@
 {%- endif %}
   <meta property="og:site_name" content="hydai">
   <meta property="og:locale" content="zh_TW">
-  <script data-cfasync="false">
-    setTimeout(function() {
-      window.location.href = {{ page.redirect_to | jsonify }};
-    }, 500);
-  </script>
+  <noscript>
+    <meta http-equiv="refresh" content="0; url={{ page.redirect_to | escape }}">
+  </noscript>
 </head>
 <body>
-  <p>重新導向到 (redirect to) <a href="{{ page.redirect_to | escape }}">{{ page.redirect_to | escape }}</a>⋯⋯</p>
+  <p>正在重新導向至 <a id="target" href="{{ page.redirect_to | escape }}" style="overflow-wrap: anywhere">{{ page.redirect_to | escape }}</a>⋯⋯</p>
+  <script data-cfasync="false">
+    window.location.replace(document.getElementById("target").href);
+  </script>
 {{- content -}}
 </body>
 </html>

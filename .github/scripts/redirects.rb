@@ -1,7 +1,6 @@
 # frozen_string_literal: true
 
 require "cgi"
-require "json"
 require "uri"
 require "yaml"
 
@@ -81,10 +80,11 @@ module Redirects
 
   def check_page(file, url)
     html = File.read(file)
-    href = html[/<a href="([^"]*)"/, 1]
-    js = html[/window\.location\.href = (.*);/, 1]
-    unless href && CGI.unescapeHTML(href) == url && js && JSON.parse(js) == url
-      raise ArgumentError, "#{file}: link or script does not match redirect_to"
+    href = html[/<a id="target" href="([^"]*)"/, 1]
+    refresh = html[%r{<noscript>\s*<meta http-equiv="refresh" content="0; url=([^"]*)">}i, 1]
+    unless [href, refresh].all? { |value| value && CGI.unescapeHTML(value) == url } &&
+           html.include?('window.location.replace(document.getElementById("target").href)')
+      raise ArgumentError, "#{file}: link, script or fallback does not match redirect_to"
     end
   end
 
@@ -93,6 +93,10 @@ module Redirects
 
     links.each { |slug, url| check_page("#{site}/#{slug}/index.html", url) }
     check_page("#{site}/index.html", target(File.read("index.md")))
+    error_page = File.read("#{site}/404.html")
+    if error_page.match?(/<script|http-equiv=["']refresh/i) || !error_page.include?('href="https://hyd.ai/"')
+      raise ArgumentError, "404 must offer a blog link without redirecting"
+    end
   end
 end
 
@@ -102,7 +106,7 @@ if $PROGRAM_NAME == __FILE__
     links = Redirects.entries
     Redirects.check_site("_site", links) if ARGV.include?("--built")
     puts "Validated #{links.size} redirects#{' and built pages' unless ARGV.empty?}."
-  rescue ArgumentError, SystemCallError, JSON::ParserError => e
+  rescue ArgumentError, SystemCallError => e
     abort "Error: #{e.message}"
   end
 end
