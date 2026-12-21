@@ -18,7 +18,7 @@ One file `_redirects/<slug>.md` becomes `https://url.hyd.ai/<slug>/`. The script
    ```bash
    .agents/skills/add-redirect/add-redirect.sh <slug> "<url>" --title "<title>" --description "<description>"
    ```
-   It validates slug and URL, writes the file, runs `.github/scripts/validate-redirects.sh` and a strict Jekyll build with the Ruby named in `.ruby-version` (it finds chruby, rbenv, asdf and mise installs by itself). A non-zero exit means the entry is not ready: fix what it reports. Do not skip the build and do not hand-write the file instead.
+   It checks the slug and URL, writes the entry, validates the front matter and verifies the rendered links after a strict Jekyll build. It uses the Ruby named in `.ruby-version` and looks for chruby, rbenv, asdf and mise installs. Fix any errors it reports before committing. Do not skip the build or hand-write the file.
 3. **Commit the one file** with the command the script prints:
    ```bash
    git add _redirects/<slug>.md && git commit -s -m "feat: add <slug> short link"

@@ -3,15 +3,20 @@ URL 縮網址服務，以方便管理自己的演講投影片與其他需要分�
 
 ## 新增短網址
 
-1. 複製 `_redirects/template.md` 為 `_redirects/<slug>.md`。slug 就是網址 `https://url.hyd.ai/<slug>/`，一律用小寫：GitHub Pages 區分大小寫，小寫最不容易打錯。
-2. 填好三個欄位：`title` 與 `description` 是分享時的預覽標題與描述，`redirect_to` 必須是完整的 http(s) 網址。
+1. 複製 `_redirects/template.md` 為 `_redirects/<slug>.md`。slug 是網址 `https://url.hyd.ai/<slug>/` 的路徑，只能用小寫英文字母與數字，單字之間可用一個連字號。
+2. 在檔案開頭的兩行 `---` 之間填寫 YAML 欄位。`title` 與 `description` 是分享時的預覽標題與描述，`redirect_to` 必須是完整的 HTTP 或 HTTPS 網址。hyd.ai 路徑要以 `/` 結尾。
 3. push 到 `main`，GitHub Actions 會先驗證所有 entry 再部署。
 
 交給 AI agent 做的話，直接說「幫我加一個短網址 ... 指到 ...」即可，Claude Code 與 Codex 都會使用 `.agents/skills/add-redirect/` 的 skill 走同樣的流程。
 
-本機檢查：
+## 本機檢查
+
+先用 Ruby 版本管理工具選擇 `.ruby-version` 指定的版本，再執行以下指令。驗證與測試不會連線到目標網站。
 
 ```bash
+bundle install
+ruby .github/scripts/test_redirects.rb
 .github/scripts/validate-redirects.sh
 bundle exec jekyll build --strict_front_matter
+.github/scripts/validate-redirects.sh --built
 ```

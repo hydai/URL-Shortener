@@ -20,23 +20,38 @@ done
 root=$(git rev-parse --show-toplevel 2>/dev/null) || { echo "error: run this inside the repo" >&2; exit 1; }
 cd "$root"
 
-# --- slug: it becomes url.hyd.ai/<slug>/ and GitHub Pages is case-sensitive
-if ! [[ $slug =~ ^[a-z0-9]+(-[a-z0-9]+)*$ ]]; then
-  echo "error: slug '$slug' must be lowercase ASCII letters, digits and single hyphens" >&2; exit 1
+# Resolve the project's Ruby before running any validation or writing a file.
+ver=$(cat .ruby-version)
+if [ "$(ruby -e 'print RUBY_VERSION' 2>/dev/null || true)" != "$ver" ]; then
+  for d in "$HOME/.rubies/ruby-$ver/bin" "$HOME/.rbenv/versions/$ver/bin" \
+           "$HOME/.asdf/installs/ruby/$ver/bin" "$HOME/.local/share/mise/installs/ruby/$ver/bin"; do
+    if [ -x "$d/ruby" ]; then
+      export PATH="$d:$PATH"; break
+    fi
+  done
 fi
-for existing in "_redirects/$slug.md" "_redirects/$slug.markdown"; do
-  if [ -e "$existing" ] && [ "$force" -eq 0 ]; then
-    echo "error: $existing already exists (pass --force to overwrite)" >&2; exit 1
-  fi
-done
+if [ "$(ruby -e 'print RUBY_VERSION' 2>/dev/null || true)" != "$ver" ] || ! bundle check >/dev/null; then
+  echo "error: install Ruby $ver and run 'bundle install'" >&2
+  exit 1
+fi
 
-# --- url: absolute http(s); hyd.ai posts are directories, the blog 301s the slash-less form
-if ! [[ $url =~ ^https?://[^[:space:]\"]+$ ]]; then
-  echo "error: redirect_to must be an absolute http(s) URL, got '$url'" >&2; exit 1
+url=$(ruby -r./.github/scripts/redirects -e '
+  slug, url = ARGV
+  abort "error: use lowercase letters, digits and single hyphens" unless Redirects::SLUG.match?(slug)
+  abort "error: reserved slug" if slug == "template" || Redirects::LEGACY.any? { |s| s.downcase == slug }
+  begin
+    puts Redirects.normalize_url(url)
+  rescue ArgumentError => e
+    abort "error: #{e.message}"
+  end
+' -- "$slug" "$url")
+
+entry="_redirects/$slug.md"
+if [ -e "_redirects/$slug.markdown" ]; then entry="_redirects/$slug.markdown"; fi
+if [ -e "$entry" ] && [ "$force" -eq 0 ]; then
+  echo "error: $entry already exists (pass --force to overwrite)" >&2; exit 1
 fi
-if [[ $url =~ ^https://hyd\.ai/[^?#]+$ ]] && [[ $url != */ ]] && [[ ${url##*/} != *.* ]]; then
-  url="$url/"; echo "note: hyd.ai post, trailing slash added -> $url"
-fi
+
 if probe=$(curl -sS -o /dev/null --max-time 8 -w '%{http_code} %{redirect_url}' "$url" 2>/dev/null); then
   code=${probe%% *}; loc=${probe#* }
   case $code in
@@ -54,27 +69,13 @@ title=${title:-$slug}
 description=${description:-$title}
 esc() { printf '%s' "$1" | sed 's/\\/\\\\/g; s/"/\\"/g'; }
 printf -- '---\ntitle: "%s"\ndescription: "%s"\nredirect_to: "%s"\n---\n' \
-  "$(esc "$title")" "$(esc "$description")" "$(esc "$url")" > "_redirects/$slug.md"
-echo "wrote _redirects/$slug.md:"; sed 's/^/  /' "_redirects/$slug.md"
+  "$(esc "$title")" "$(esc "$description")" "$(esc "$url")" > "$entry"
+echo "wrote $entry:"; sed 's/^/  /' "$entry"
 
-# --- verify: validator, then a strict build with the Ruby named in .ruby-version
 .github/scripts/validate-redirects.sh
-ver=$(cat .ruby-version 2>/dev/null || echo "")
-if ! bundle check >/dev/null 2>&1; then
-  for d in "$HOME/.rubies/ruby-$ver/bin" "$HOME/.rbenv/versions/$ver/bin" \
-           "$HOME/.asdf/installs/ruby/$ver/bin" "$HOME/.local/share/mise/installs/ruby/$ver/bin"; do
-    if [ -x "$d/bundle" ] && PATH="$d:$PATH" bundle check >/dev/null 2>&1; then
-      export PATH="$d:$PATH"; echo "note: using Ruby from $d"; break
-    fi
-  done
-fi
-if ! bundle check >/dev/null 2>&1; then
-  echo "error: no Ruby $ver with this Gemfile's gems found; install it (ruby-install/chruby, rbenv, asdf or mise) and run 'bundle install'" >&2
-  exit 1
-fi
 bundle exec jekyll build --strict_front_matter >/dev/null
-test -f "_site/$slug/index.html" && echo "ok: strict build produced _site/$slug/index.html"
+.github/scripts/validate-redirects.sh --built
 
 echo
-echo "next: git add _redirects/$slug.md && git commit -s -m 'feat: add $slug short link'"
+echo "next: git add $entry && git commit -s -m 'feat: add $slug short link'"
 echo "link after deploy: https://url.hyd.ai/$slug/"
