@@ -22,3 +22,9 @@ ruby .github/scripts/test_redirects.rb
 bundle exec jekyll build --strict_front_matter
 .github/scripts/validate-redirects.sh --built
 ```
+
+## 目標網址檢查
+
+GitHub Actions 的 `Check redirect targets` 會在每月 5 日 03:17 UTC 檢查外部網址，也可手動執行。它與部署分開，外部網站暫時無法連線時不會阻擋發布。
+
+本機可執行 `ruby .github/scripts/check-targets.rb`。腳本會用 curl 跟隨重新導向，HEAD 未收到 2xx 時再用 GET 確認。若仍失敗，會列出短網址並以非零狀態結束。檢查僅確認 HTTP 回應，不檢查投影片內容或分享權限。

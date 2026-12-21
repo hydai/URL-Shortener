@@ -3,6 +3,7 @@
 require "minitest/autorun"
 require "tmpdir"
 require_relative "redirects"
+require_relative "check-targets"
 
 class RedirectsTest < Minitest::Test
   URL = "https://example.com/slides?a=1&b=2"
@@ -73,6 +74,28 @@ class RedirectsTest < Minitest::Test
       end
       Dir.mkdir("#{site}/template")
       assert_raises(ArgumentError) { Redirects.check_site(site, {}) }
+    end
+  end
+end
+
+class TargetCheckTest < Minitest::Test
+  def test_head_success_never_downloads_the_body
+    check = lambda do |_url, head:|
+      assert head
+      204
+    end
+    TargetCheck.stub(:request, check) { assert_equal 204, TargetCheck.status("https://example.com/") }
+  end
+
+  def test_get_fallback_handles_success_http_failure_and_timeout
+    [200, 404, 0].each do |response|
+      methods = []
+      check = lambda do |_url, head:|
+        methods << (head ? :head : :get)
+        head ? 405 : response
+      end
+      TargetCheck.stub(:request, check) { assert_equal response, TargetCheck.status("https://example.com/") }
+      assert_equal %i[head get], methods
     end
   end
 end
